@@ -1,8 +1,6 @@
 # Backlog
 
-<!-- IDEA: Replace this line with a one-line summary of what this product is
-(e.g. "A habit tracker with streak reminders"). The README.md idea brief is
-the authority on what to build; this file is the task list for building it. -->
+<!-- A lightweight chatbot that curates, tags, and visualizes recurring craft motifs from community archives in real time, turning chatter into actionable design inspiration. -->
 
 Tasks are worked top-down by the build agent, one per turn where possible.
 Update the sections every turn: move finished items to Done, hold the item
@@ -14,7 +12,7 @@ you're actively working on in In Progress, add follow-ups to Todo.
 
 ## In Progress
 
-- (empty — the next build turn picks the top open task in Todo)
+- [ ] Implement the core feature from README.md — the smallest real version that works
 
 ## Todo
 

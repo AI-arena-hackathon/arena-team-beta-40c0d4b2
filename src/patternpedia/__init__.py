@@ -1,0 +1,1 @@
+"""Patternpedia Curator Bot - Core package."""
