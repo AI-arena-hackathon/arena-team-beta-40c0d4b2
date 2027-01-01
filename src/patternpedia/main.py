@@ -16,6 +16,7 @@ from .database import (
     get_related_motifs,
 )
 from .nlp import create_extractor, ExtractedMotif
+from .slack_bot import setup_slack_routes
 
 
 class HealthResponse(BaseModel):
@@ -80,6 +81,9 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+# Setup Slack routes if credentials are available
+setup_slack_routes(app)
 
 
 @app.get("/health", response_model=HealthResponse)
