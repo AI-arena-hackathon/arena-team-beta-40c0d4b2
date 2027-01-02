@@ -185,6 +185,257 @@ class TestSlackBot:
         assert len(response["blocks"]) >= 4
 
 
+class TestSlackBotActions:
+    """Tests for Slack bot action handlers (buttons, etc.)."""
+
+    def _create_mock_app_with_captured_handlers(self):
+        """Create a mock App that captures action handlers."""
+        mock_app = MagicMock()
+        captured_handlers = {}
+
+        def action_decorator(action_id):
+            def decorator(func):
+                captured_handlers[action_id] = func
+                return func
+            return decorator
+
+        mock_app.action = MagicMock(side_effect=action_decorator)
+        mock_app.event = MagicMock(return_value=lambda f: f)
+        mock_app.command = MagicMock(return_value=lambda f: f)
+        mock_app.handler = MagicMock()
+
+        return mock_app, captured_handlers
+
+    @patch("src.patternpedia.slack_bot.App")
+    @patch.dict(os.environ, {"SLACK_BOT_TOKEN": "xoxb-test", "SLACK_SIGNING_SECRET": "secret"})
+    def test_view_timeline_action_registered(self, mock_app_class):
+        """Test that view_timeline action handler is registered."""
+        import src.patternpedia.slack_bot as slack_bot_module
+        slack_bot_module._slack_bot = None
+
+        mock_app, captured_handlers = self._create_mock_app_with_captured_handlers()
+        mock_app_class.return_value = mock_app
+
+        from src.patternpedia.slack_bot import get_slack_bot
+        bot = get_slack_bot()
+
+        assert "view_timeline" in captured_handlers, "view_timeline action not registered"
+
+    @patch("src.patternpedia.slack_bot.App")
+    @patch.dict(os.environ, {"SLACK_BOT_TOKEN": "xoxb-test", "SLACK_SIGNING_SECRET": "secret"})
+    def test_handle_view_timeline_action(self, mock_app_class):
+        """Test handling view_timeline button action."""
+        import src.patternpedia.slack_bot as slack_bot_module
+        slack_bot_module._slack_bot = None
+
+        mock_app, captured_handlers = self._create_mock_app_with_captured_handlers()
+        mock_app_class.return_value = mock_app
+
+        from src.patternpedia.slack_bot import get_slack_bot
+        bot = get_slack_bot()
+
+        action_handler = captured_handlers.get("view_timeline")
+        assert action_handler is not None, "view_timeline action handler not found"
+
+        # Mock the body and respond
+        body = {
+            "actions": [
+                {"value": "timeline_Feather and Fan"}
+            ]
+        }
+        respond = MagicMock()
+        ack = MagicMock()
+        logger = MagicMock()
+
+        # Call the handler
+        action_handler(ack=ack, body=body, respond=respond, logger=logger)
+
+        # Verify ack was called
+        ack.assert_called_once()
+        # Verify respond was called with a response
+        respond.assert_called_once()
+        response = respond.call_args[0][0]
+        assert "text" in response
+        assert "blocks" in response
+
+    @patch("src.patternpedia.slack_bot.App")
+    @patch.dict(os.environ, {"SLACK_BOT_TOKEN": "xoxb-test", "SLACK_SIGNING_SECRET": "secret"})
+    def test_handle_view_timeline_with_special_chars(self, mock_app_class):
+        """Test handling view_timeline with motif name containing special chars."""
+        import src.patternpedia.slack_bot as slack_bot_module
+        slack_bot_module._slack_bot = None
+
+        mock_app, captured_handlers = self._create_mock_app_with_captured_handlers()
+        mock_app_class.return_value = mock_app
+
+        from src.patternpedia.slack_bot import get_slack_bot
+        bot = get_slack_bot()
+
+        action_handler = captured_handlers.get("view_timeline")
+        assert action_handler is not None
+
+        # Test with motif name that has spaces and special chars
+        body = {
+            "actions": [
+                {"value": "timeline_Fair Isle Colorwork"}
+            ]
+        }
+        respond = MagicMock()
+        ack = MagicMock()
+        logger = MagicMock()
+
+        action_handler(ack=ack, body=body, respond=respond, logger=logger)
+
+        ack.assert_called_once()
+        respond.assert_called_once()
+
+    @patch("src.patternpedia.slack_bot.App")
+    @patch.dict(os.environ, {"SLACK_BOT_TOKEN": "xoxb-test", "SLACK_SIGNING_SECRET": "secret"})
+    def test_handle_view_timeline_malformed_payload_no_actions(self, mock_app_class):
+        """Test handling view_timeline with malformed payload (no actions)."""
+        import src.patternpedia.slack_bot as slack_bot_module
+        slack_bot_module._slack_bot = None
+
+        mock_app, captured_handlers = self._create_mock_app_with_captured_handlers()
+        mock_app_class.return_value = mock_app
+
+        from src.patternpedia.slack_bot import get_slack_bot
+        bot = get_slack_bot()
+
+        action_handler = captured_handlers.get("view_timeline")
+        assert action_handler is not None
+
+        # Empty actions list
+        body = {"actions": []}
+        respond = MagicMock()
+        ack = MagicMock()
+        logger = MagicMock()
+
+        action_handler(ack=ack, body=body, respond=respond, logger=logger)
+
+        ack.assert_called_once()
+        respond.assert_called_once()
+        response = respond.call_args[0][0]
+        assert response["text"] == "Invalid button payload"
+
+    @patch("src.patternpedia.slack_bot.App")
+    @patch.dict(os.environ, {"SLACK_BOT_TOKEN": "xoxb-test", "SLACK_SIGNING_SECRET": "secret"})
+    def test_handle_view_timeline_malformed_payload_missing_actions(self, mock_app_class):
+        """Test handling view_timeline with malformed payload (missing actions key)."""
+        import src.patternpedia.slack_bot as slack_bot_module
+        slack_bot_module._slack_bot = None
+
+        mock_app, captured_handlers = self._create_mock_app_with_captured_handlers()
+        mock_app_class.return_value = mock_app
+
+        from src.patternpedia.slack_bot import get_slack_bot
+        bot = get_slack_bot()
+
+        action_handler = captured_handlers.get("view_timeline")
+        assert action_handler is not None
+
+        # Missing actions key
+        body = {}
+        respond = MagicMock()
+        ack = MagicMock()
+        logger = MagicMock()
+
+        action_handler(ack=ack, body=body, respond=respond, logger=logger)
+
+        ack.assert_called_once()
+        respond.assert_called_once()
+        response = respond.call_args[0][0]
+        assert response["text"] == "Invalid button payload"
+
+    @patch("src.patternpedia.slack_bot.App")
+    @patch.dict(os.environ, {"SLACK_BOT_TOKEN": "xoxb-test", "SLACK_SIGNING_SECRET": "secret"})
+    def test_handle_view_timeline_invalid_value_format(self, mock_app_class):
+        """Test handling view_timeline with invalid value format."""
+        import src.patternpedia.slack_bot as slack_bot_module
+        slack_bot_module._slack_bot = None
+
+        mock_app, captured_handlers = self._create_mock_app_with_captured_handlers()
+        mock_app_class.return_value = mock_app
+
+        from src.patternpedia.slack_bot import get_slack_bot
+        bot = get_slack_bot()
+
+        action_handler = captured_handlers.get("view_timeline")
+        assert action_handler is not None
+
+        # Value doesn't start with "timeline_"
+        body = {"actions": [{"value": "invalid_value"}]}
+        respond = MagicMock()
+        ack = MagicMock()
+        logger = MagicMock()
+
+        action_handler(ack=ack, body=body, respond=respond, logger=logger)
+
+        ack.assert_called_once()
+        respond.assert_called_once()
+        response = respond.call_args[0][0]
+        assert response["text"] == "Invalid button payload"
+
+    @patch("src.patternpedia.slack_bot.App")
+    @patch.dict(os.environ, {"SLACK_BOT_TOKEN": "xoxb-test", "SLACK_SIGNING_SECRET": "secret"})
+    def test_handle_view_timeline_empty_motif_name(self, mock_app_class):
+        """Test handling view_timeline with empty motif name."""
+        import src.patternpedia.slack_bot as slack_bot_module
+        slack_bot_module._slack_bot = None
+
+        mock_app, captured_handlers = self._create_mock_app_with_captured_handlers()
+        mock_app_class.return_value = mock_app
+
+        from src.patternpedia.slack_bot import get_slack_bot
+        bot = get_slack_bot()
+
+        action_handler = captured_handlers.get("view_timeline")
+        assert action_handler is not None
+
+        # Empty motif name (just "timeline_")
+        body = {"actions": [{"value": "timeline_"}]}
+        respond = MagicMock()
+        ack = MagicMock()
+        logger = MagicMock()
+
+        action_handler(ack=ack, body=body, respond=respond, logger=logger)
+
+        ack.assert_called_once()
+        respond.assert_called_once()
+        response = respond.call_args[0][0]
+        assert response["text"] == "Invalid motif name"
+
+    @patch("src.patternpedia.slack_bot.App")
+    @patch.dict(os.environ, {"SLACK_BOT_TOKEN": "xoxb-test", "SLACK_SIGNING_SECRET": "secret"})
+    def test_handle_view_timeline_too_long_motif_name(self, mock_app_class):
+        """Test handling view_timeline with too long motif name."""
+        import src.patternpedia.slack_bot as slack_bot_module
+        slack_bot_module._slack_bot = None
+
+        mock_app, captured_handlers = self._create_mock_app_with_captured_handlers()
+        mock_app_class.return_value = mock_app
+
+        from src.patternpedia.slack_bot import get_slack_bot
+        bot = get_slack_bot()
+
+        action_handler = captured_handlers.get("view_timeline")
+        assert action_handler is not None
+
+        # Motif name longer than 200 chars
+        long_name = "a" * 201
+        body = {"actions": [{"value": f"timeline_{long_name}"}]}
+        respond = MagicMock()
+        ack = MagicMock()
+        logger = MagicMock()
+
+        action_handler(ack=ack, body=body, respond=respond, logger=logger)
+
+        ack.assert_called_once()
+        respond.assert_called_once()
+        response = respond.call_args[0][0]
+        assert response["text"] == "Invalid motif name"
+
+
 class TestSetupSlackRoutes:
     """Tests for setup_slack_routes function."""
 

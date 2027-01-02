@@ -45,6 +45,36 @@ class SlackBot:
             response = self._process_command(text)
             respond(response)
 
+        @self.app.action("view_timeline")
+        def handle_view_timeline(ack, body, respond, logger):
+            """Handle 'View Timeline' button clicks."""
+            ack()
+
+            # Defensive: validate payload structure
+            actions = body.get("actions")
+            if not actions or not isinstance(actions, list) or len(actions) == 0:
+                logger.warning("view_timeline action received with no actions payload")
+                respond({"text": "Invalid button payload", "blocks": []})
+                return
+
+            action = actions[0]
+            value = action.get("value", "")
+            if not value.startswith("timeline_"):
+                logger.warning(f"view_timeline action received with unexpected value format: {value}")
+                respond({"text": "Invalid button payload", "blocks": []})
+                return
+
+            # value format: "timeline_{motif_name}"
+            motif_name = value.replace("timeline_", "", 1)
+            if not motif_name or len(motif_name) > 200:
+                logger.warning(f"view_timeline action received with invalid motif name: {motif_name}")
+                respond({"text": "Invalid motif name", "blocks": []})
+                return
+
+            logger.info(f"Timeline button clicked for motif: {motif_name}")
+            response = self._format_motif_timeline(motif_name)
+            respond(response)
+
     def _process_command(self, text: str) -> dict:
         """Process a command and return a formatted response."""
         text = text.lower().strip()
